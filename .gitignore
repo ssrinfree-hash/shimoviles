@@ -1,0 +1,9 @@
+node_modules/
+.next/
+*.db
+*.db-wal
+*.db-shm
+.env.local
+.env*.local
+.DS_Store
+npm-debug.log*

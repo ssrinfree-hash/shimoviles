@@ -1,0 +1,17 @@
+{
+  "name": "shimoviles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ShiMoviles — стриминговый сервис аниме-трейлеров в русской озвучке",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "hls.js": "^1.5.20",
+    "next": "^15.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  }
+}
