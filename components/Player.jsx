@@ -19,7 +19,8 @@ export default function Player({
   startMuted = false,
   onWatched,
   onEnded,
-  onError
+  onError,
+  onDuration
 }) {
   const boxRef = useRef(null);
   const videoRef = useRef(null);
@@ -103,7 +104,12 @@ export default function Player({
         onWatched && onWatched();
       }
     };
-    const onMeta = () => setDuration(video.duration || 0);
+    const onMeta = () => {
+      setDuration(video.duration || 0);
+      if (onDuration && Number.isFinite(video.duration) && video.duration > 0) {
+        onDuration(video.duration);
+      }
+    };
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onWait = () => setBuffering(true);
@@ -134,7 +140,7 @@ export default function Player({
       video.removeEventListener('ended', onEnd);
       video.removeEventListener('error', onErr);
     };
-  }, [onWatched, onEnded, onError]);
+  }, [onWatched, onEnded, onError, onDuration]);
 
   // ----- автоскрытие контролов -----
   const pokeUI = useCallback(() => {

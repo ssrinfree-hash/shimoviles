@@ -4,6 +4,7 @@
 // модерация комментариев, статистика.
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { fmtDuration } from '@/lib/format';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -184,7 +185,7 @@ export default function AdminPage() {
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>ID</th><th>Название</th><th>👁</th><th>💬</th><th>Действия</th></tr>
+                  <tr><th>ID</th><th>Название</th><th>⏱</th><th>👁</th><th>💬</th><th>Действия</th></tr>
                 </thead>
                 <tbody>
                   {videos.map((v) => (
@@ -194,6 +195,7 @@ export default function AdminPage() {
                         {v.isBoosted && <span className="boost-chip">ТОП</span>}
                         {v.title}
                       </td>
+                      <td>{v.duration > 0 ? fmtDuration(v.duration) : '—'}</td>
                       <td>{v.views}</td>
                       <td>{v.comments}</td>
                       <td className="admin-actions">

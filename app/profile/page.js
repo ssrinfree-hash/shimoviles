@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ShareButton from '@/components/ShareButton';
+import { fmtDuration } from '@/lib/format';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -111,7 +112,10 @@ export default function ProfilePage() {
             <a className="hist-card" href={`/video/${v.id}`} key={v.id}>
               <span className="hist-play">▶</span>
               <b>{v.title}</b>
-              <span className="muted tiny">👁 {v.views.toLocaleString('ru-RU')} · {v.voice}</span>
+              <span className="muted tiny">
+                👁 {v.views.toLocaleString('ru-RU')} · {v.voice}
+                {v.duration > 0 && <> · ⏱ {fmtDuration(v.duration)}</>}
+              </span>
             </a>
           ))}
         </div>
@@ -154,7 +158,10 @@ export default function ProfilePage() {
                 {openCol.videos.map((v) => (
                   <div className="col-item" key={v.id}>
                     <a href={`/video/${v.id}`}>{v.title}</a>
-                    <span className="muted tiny">👁 {v.views.toLocaleString('ru-RU')}</span>
+                    <span className="muted tiny">
+                      👁 {v.views.toLocaleString('ru-RU')}
+                      {v.duration > 0 && <> · ⏱ {fmtDuration(v.duration)}</>}
+                    </span>
                     <button className="link-danger" onClick={() => removeFromCollection(openCol.collection.id, v.id)}>убрать</button>
                   </div>
                 ))}

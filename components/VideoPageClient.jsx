@@ -7,11 +7,13 @@ import Reactions from '@/components/Reactions';
 import Comments from '@/components/Comments';
 import ShareButton from '@/components/ShareButton';
 import AddToCollection from '@/components/AddToCollection';
+import { fmtDuration } from '@/lib/format';
 
 export default function VideoPageClient({ video, authed, commentsOpenDefault = true }) {
   const [likes, setLikes] = useState(video.likes);
   const [myReaction, setMyReaction] = useState(video.myReaction);
   const [commentCount, setCommentCount] = useState(video.comments);
+  const [duration, setDuration] = useState(video.duration || 0);
   const [commentsOpen, setCommentsOpen] = useState(commentsOpenDefault);
 
   function markWatched() {
@@ -28,6 +30,7 @@ export default function VideoPageClient({ video, authed, commentsOpenDefault = t
           autoPlay
           startMuted
           onWatched={markWatched}
+          onDuration={(s) => setDuration((d) => (d > 0 ? d : Math.round(s)))}
         />
       </div>
       <div className="video-page-info">
@@ -37,6 +40,7 @@ export default function VideoPageClient({ video, authed, commentsOpenDefault = t
         </h1>
         <p className="muted small">
           {video.voice && <span className="voice-chip">{video.voice}</span>}
+          {duration > 0 && <>⏱ {fmtDuration(duration)} · </>}
           👁 {video.views.toLocaleString('ru-RU')} просмотров · 💬 {commentCount}
         </p>
         {video.description && <p className="muted">{video.description}</p>}

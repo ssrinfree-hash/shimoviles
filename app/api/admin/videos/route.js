@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, countsForVideos, serializeVideo } from '@/db';
 import { requireAdmin } from '@/lib/auth';
+import { getMp4Duration } from '@/lib/mp4-duration';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,5 +55,13 @@ export async function POST(req) {
     'INSERT INTO videos (slug, title, description, voice, source_url, src_type) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(slug, title, description || 'Аниме-трейлер в русской озвучке', voice || 'Русская озвучка', url, isHls ? 'hls' : 'mp4');
   const row = db.prepare('SELECT * FROM videos WHERE id = ?').get(Number(res.lastInsertRowid));
+  // Длительность для нового mp4 определяем в фоне из заголовков файла
+  if (!isHls) {
+    getMp4Duration(url)
+      .then((sec) => {
+        if (sec) db.prepare('UPDATE videos SET duration = ? WHERE id = ? AND duration = 0').run(sec, row.id);
+      })
+      .catch(() => {});
+  }
   return NextResponse.json({ video: serializeVideo(row, { likes: { total: 0 }, comments: 0 }) });
 }

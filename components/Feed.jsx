@@ -8,6 +8,7 @@ import Reactions from './Reactions';
 import Comments from './Comments';
 import ShareButton from './ShareButton';
 import AddToCollection from './AddToCollection';
+import { fmtDuration } from '@/lib/format';
 
 export default function Feed() {
   const [videos, setVideos] = useState([]);
@@ -111,6 +112,17 @@ export default function Feed() {
     fetch(`/api/videos/${id}/view`, { method: 'POST' }).catch(() => {});
   }, []);
 
+  // длительность из метаданных плеера: показываем сразу и сохраняем в БД,
+  // если она ещё не была определена из заголовков файла
+  const handleDuration = useCallback((id, seconds) => {
+    setVideos((prev) => prev.map((v) => (v.id === id && !(v.duration > 0) ? { ...v, duration: Math.round(seconds) } : v)));
+    fetch(`/api/videos/${id}/duration`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ seconds })
+    }).catch(() => {});
+  }, []);
+
   function updateReaction(videoId, likes, myReaction) {
     setVideos((prev) => prev.map((v) => (v.id === videoId ? { ...v, likes, myReaction } : v)));
   }
@@ -155,6 +167,7 @@ export default function Feed() {
                 onWatched={() => markWatched(video.id)}
                 onEnded={next}
                 onError={() => {}}
+                onDuration={(s) => handleDuration(video.id, s)}
               />
               {/* боковая панель эмоций и действий */}
               <div className="side-rail">
@@ -176,6 +189,7 @@ export default function Feed() {
                 <h3 className="video-title">{video.isBoosted && <span className="boost-chip">ТОП</span>}{video.title}</h3>
                 <p className="muted small">
                   {video.voice && <span className="voice-chip">{video.voice}</span>}
+                  {video.duration > 0 && <>⏱ {fmtDuration(video.duration)} · </>}
                   👁 {video.views.toLocaleString('ru-RU')} · 💬 {video.comments || 0}
                 </p>
                 {video.description && <p className="video-desc small muted">{video.description}</p>}

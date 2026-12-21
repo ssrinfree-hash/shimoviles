@@ -4,6 +4,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import SEED from './seed-data.js';
+import { scheduleDurationBackfill } from '@/lib/mp4-duration';
 
 const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), 'shimoviles.db');
 
@@ -56,6 +57,7 @@ function init() {
       voice TEXT DEFAULT 'Русская озвучка',
       source_url TEXT NOT NULL,
       src_type TEXT DEFAULT 'mp4',
+      duration INTEGER DEFAULT 0,
       views INTEGER DEFAULT 0,
       is_boosted INTEGER DEFAULT 0,
       is_active INTEGER DEFAULT 1,
@@ -98,18 +100,52 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_history_video ON watch_history(video_id);
     CREATE INDEX IF NOT EXISTS idx_videos_pop ON videos(is_active, is_boosted, views);
   `);
+  migrate(db);
   seed(db);
+  fixRawVoiceLabels(db);
+  scheduleDurationBackfill(db);
   return db;
+}
+
+// Миграции для баз, созданных старыми версиями схемы
+function migrate(db) {
+  const cols = db.prepare('PRAGMA table_info(videos)').all().map((c) => c.name);
+  if (!cols.includes('duration')) {
+    db.exec('ALTER TABLE videos ADD COLUMN duration INTEGER DEFAULT 0');
+  }
+}
+
+// У сырых трейлеров (каталожные номера 138–152) русской озвучки нет —
+// честная метка «Оригинал». Затрагиваем только заводские значения,
+// правки администратора не трогаем.
+function fixRawVoiceLabels(db) {
+  db.prepare(`
+    UPDATE videos SET
+      voice = 'Оригинал',
+      description = 'Аниме-трейлер в оригинале (без русской озвучки). Смотри бесплатно на ShiMoviles.'
+    WHERE CAST(slug AS INTEGER) BETWEEN 138 AND 152
+      AND voice = 'Русская озвучка'
+      AND description = 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.'
+  `).run();
 }
 
 function seed(db) {
   const row = db.prepare('SELECT COUNT(*) AS c FROM videos').get();
   if (row.c === 0) {
     const ins = db.prepare(
-      'INSERT OR IGNORE INTO videos (slug, title, description, voice, source_url) VALUES (?, ?, ?, ?, ?)'
+      'INSERT OR IGNORE INTO videos (slug, title, description, voice, source_url, duration) VALUES (?, ?, ?, ?, ?, ?)'
     );
     for (const v of SEED) {
-      ins.run(v.slug, v.title, 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.', 'Русская озвучка', v.url);
+      // У трейлеров 138–152 русской озвучки нет — это сырые оригиналы
+      const raw = parseInt(v.slug, 10) >= 138;
+      ins.run(
+        v.slug,
+        v.title,
+        raw ? 'Аниме-трейлер в оригинале (без русской озвучки). Смотри бесплатно на ShiMoviles.' : 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.',
+        raw ? 'Оригинал' : 'Русская озвучка',
+        v.url,
+        v.d || 0
+      );
     }
   }
   // Гарантированный админ-аккаунт (данные из переменных окружения)
@@ -151,6 +187,7 @@ export function serializeVideo(row, extra = {}) {
     voice: row.voice,
     src: `/api/v/${row.id}`,
     type: row.src_type || 'mp4',
+    duration: row.duration || 0,
     views: row.views,
     isBoosted: !!row.is_boosted,
     createdAt: row.created_at,

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getDb, countsForVideos, serializeVideo } from '@/db';
 import ShareButton from '@/components/ShareButton';
+import { fmtDuration } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +39,9 @@ export default async function CollectionPage({ params }) {
             <span className="col-num">{i + 1}</span>
             <span className="col-row-main">
               <b>{v.title}</b>
-              <span className="muted tiny">{v.voice} · 👁 {v.views.toLocaleString('ru-RU')} · 💬 {v.comments || 0}</span>
+              <span className="muted tiny">
+                {v.voice} · {v.duration > 0 && <>⏱ {fmtDuration(v.duration)} · </>}👁 {v.views.toLocaleString('ru-RU')} · 💬 {v.comments || 0}
+              </span>
             </span>
             <span className="hist-play">▶</span>
           </a>
