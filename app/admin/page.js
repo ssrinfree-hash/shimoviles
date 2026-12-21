@@ -15,11 +15,15 @@ export default function AdminPage() {
   // видео
   const [videos, setVideos] = useState([]);
   const [vq, setVq] = useState('');
-  // форма добавления
+  // форма добавления: одиночное или массовое
+  const [addMode, setAddMode] = useState('single'); // 'single' | 'bulk'
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [voice, setVoice] = useState('Русская озвучка');
   const [description, setDescription] = useState('');
+  const [bulkLinks, setBulkLinks] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState(null);
   // пользователи
   const [users, setUsers] = useState([]);
   // комментарии
@@ -152,6 +156,35 @@ export default function AdminPage() {
     setEdit(null);
   }
 
+  // Массовое добавление: список ссылок, по одной в строке (или «Название | ссылка»)
+  async function addBulk(e) {
+    e.preventDefault();
+    if (!bulkLinks.trim() || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkResult(null);
+    try {
+      const res = await fetch('/api/admin/videos/bulk', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ links: bulkLinks, voice })
+      });
+      const d = await res.json();
+      if (res.ok) {
+        setBulkResult(d);
+        loadVideos(vq);
+        loadStats();
+        window.dispatchEvent(new CustomEvent('sm-toast', {
+          detail: `Добавлено: ${d.addedCount} · пропущено: ${d.skippedCount} · ошибок: ${d.errorCount}`
+        }));
+        if (d.addedCount > 0) setBulkLinks('');
+      } else {
+        window.dispatchEvent(new CustomEvent('sm-toast', { detail: d.error || 'Ошибка' }));
+      }
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   if (!ready) return <main className="page"><div className="spinner" /></main>;
 
   return (
@@ -168,17 +201,67 @@ export default function AdminPage() {
         <>
           <section className="admin-card">
             <h2>➕ Добавить видео</h2>
-            <p className="muted small">Вставь прямую ссылку на mp4 или m3u8 (например, из облачного хранилища). Источник для пользователей скрыт — стриминг идёт через наш прокси.</p>
-            <form onSubmit={addVideo} className="admin-form">
-              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/file/…mp4?mode=dl" required />
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Название (рус.)" required />
-              <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Озвучка">
-                <option>Русская озвучка</option>
-                <option>Без озвучки</option>
-              </select>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Описание (необязательно)" rows={2} />
-              <button className="btn primary" type="submit">Добавить</button>
-            </form>
+            <p className="muted small">
+              Прямая ссылка на mp4 или m3u8 (например, из облачного хранилища). Источник для пользователей
+              скрыт — стриминг идёт через наш прокси. Длительность новых mp4 определяется автоматически.
+            </p>
+            <div className="auth-tabs admin-addtabs">
+              <button type="button" className={addMode === 'single' ? 'active' : ''} onClick={() => setAddMode('single')}>Одиночно</button>
+              <button type="button" className={addMode === 'bulk' ? 'active' : ''} onClick={() => setAddMode('bulk')}>Массово</button>
+            </div>
+            {addMode === 'single' ? (
+              <form onSubmit={addVideo} className="admin-form">
+                <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/file/…mp4?mode=dl" required />
+                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Название (рус.)" required />
+                <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Озвучка">
+                  <option>Русская озвучка</option>
+                  <option>Без озвучки</option>
+                </select>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Описание (необязательно)" rows={2} />
+                <button className="btn primary" type="submit">Добавить</button>
+              </form>
+            ) : (
+              <form onSubmit={addBulk} className="admin-form">
+                <textarea
+                  className="bulk-links"
+                  value={bulkLinks}
+                  onChange={(e) => setBulkLinks(e.target.value)}
+                  placeholder={'https://…/file/…mp4?mode=dl\nhttps://…/file/…mp4?mode=dl\nhttps://…/file/…mp4?mode=dl'}
+                  rows={7}
+                  required
+                />
+                <p className="muted tiny">
+                  По одной ссылке в строке, до 200 за раз. Необязательно: «Название | ссылка». Дубликаты
+                  пропускаются, названия без указания станут «Аниме-трейлер #N».
+                </p>
+                <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Озвучка для всех">
+                  <option>Русская озвучка</option>
+                  <option>Без озвучки</option>
+                </select>
+                <button className="btn primary" type="submit" disabled={bulkBusy}>
+                  {bulkBusy ? 'Добавляю…' : 'Добавить пачку'}
+                </button>
+              </form>
+            )}
+            {addMode === 'bulk' && bulkResult && (
+              <div className="bulk-result">
+                <p>
+                  ✅ Добавлено: <b>{bulkResult.addedCount}</b> · ⏭ Пропущено: <b>{bulkResult.skippedCount}</b> ·
+                  ⚠️ Ошибок: <b>{bulkResult.errorCount}</b>
+                </p>
+                {bulkResult.added.length > 0 && (
+                  <p className="muted small">Новые: {bulkResult.added.map((v) => `«${v.title}»`).join(', ')}</p>
+                )}
+                {bulkResult.skipped.length > 0 && (
+                  <p className="muted small">Пропущены (дубликат): {bulkResult.skipped.map((s) => s.line).join('; ')}</p>
+                )}
+                {bulkResult.errors.length > 0 && (
+                  <p className="small" style={{ color: '#ff8fb0' }}>
+                    Ошибки: {bulkResult.errors.map((s) => `${s.line} — ${s.error}`).join('; ')}
+                  </p>
+                )}
+              </div>
+            )}
           </section>
           <section className="admin-card">
             <h2>🎬 Каталог ({videos.length})</h2>
