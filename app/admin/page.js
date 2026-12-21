@@ -172,7 +172,10 @@ export default function AdminPage() {
             <form onSubmit={addVideo} className="admin-form">
               <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/file/…mp4?mode=dl" required />
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Название (рус.)" required />
-              <input value={voice} onChange={(e) => setVoice(e.target.value)} placeholder="Озвучка" />
+              <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Озвучка">
+                <option>Русская озвучка</option>
+                <option>Без озвучки</option>
+              </select>
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Описание (необязательно)" rows={2} />
               <button className="btn primary" type="submit">Добавить</button>
             </form>
@@ -293,7 +296,10 @@ export default function AdminPage() {
               <input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
             </label>
             <label><span>Озвучка</span>
-              <input value={edit.voice} onChange={(e) => setEdit({ ...edit, voice: e.target.value })} />
+              <select value={edit.voice} onChange={(e) => setEdit({ ...edit, voice: e.target.value })}>
+                <option>Русская озвучка</option>
+                <option>Без озвучки</option>
+              </select>
             </label>
             <label><span>Описание</span>
               <textarea value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} rows={3} />

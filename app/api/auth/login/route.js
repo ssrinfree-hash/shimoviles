@@ -9,15 +9,23 @@ export async function POST(req) {
   } catch {
     return NextResponse.json({ error: 'Некорректный запрос' }, { status: 400 });
   }
-  const email = String(body.email || '').trim().toLowerCase();
+  // Вход по email или по нику (например, admin). Регистр ника не важен.
+  const raw = String(body.login || body.email || '').trim();
+  const email = raw.toLowerCase();
   const password = String(body.password || '');
-  if (!email || !password) {
-    return NextResponse.json({ error: 'Введите email и пароль' }, { status: 400 });
+  if (!raw || !password) {
+    return NextResponse.json({ error: 'Введите логин и пароль' }, { status: 400 });
   }
   const db = getDb();
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  // SQLite lower() понимает только ASCII, поэтому ник сравним в JS
+  let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user) user = db.prepare('SELECT * FROM users WHERE username = ?').get(raw);
+  if (!user) {
+    const candidates = db.prepare('SELECT * FROM users WHERE lower(username) = ?').all(email);
+    user = candidates.find((c) => c.username.toLowerCase() === raw.toLowerCase()) || null;
+  }
   if (!user || !verifyPassword(password, user.password)) {
-    return NextResponse.json({ error: 'Неверный email или пароль' }, { status: 401 });
+    return NextResponse.json({ error: 'Неверный логин или пароль' }, { status: 401 });
   }
   if (user.is_blocked) {
     return NextResponse.json({ error: 'Аккаунт заблокирован администратором' }, { status: 403 });

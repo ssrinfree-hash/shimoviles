@@ -8,6 +8,7 @@ import Reactions from './Reactions';
 import Comments from './Comments';
 import ShareButton from './ShareButton';
 import AddToCollection from './AddToCollection';
+import EmbedButton from './EmbedButton';
 import { fmtDuration } from '@/lib/format';
 
 export default function Feed() {
@@ -169,22 +170,7 @@ export default function Feed() {
                 onError={() => {}}
                 onDuration={(s) => handleDuration(video.id, s)}
               />
-              {/* боковая панель эмоций и действий */}
-              <div className="side-rail">
-                <Reactions
-                  videoId={video.id}
-                  likes={video.likes}
-                  myReaction={video.myReaction}
-                  authed={authed}
-                  onChange={(likes, my) => updateReaction(video.id, likes, my)}
-                />
-                <button className="icon-btn" onClick={() => setCommentsOpen(!commentsOpen)} title="Комментарии">
-                  💬<span className="share-label">{video.comments || 0}</span>
-                </button>
-                <AddToCollection videoId={video.id} authed={authed} />
-                <ShareButton path={`/video/${video.id}`} title={video.title} />
-              </div>
-              {/* описание под видео */}
+              {/* описание и действия под видео */}
               <div className="video-info">
                 <h3 className="video-title">{video.isBoosted && <span className="boost-chip">ТОП</span>}{video.title}</h3>
                 <p className="muted small">
@@ -192,6 +178,22 @@ export default function Feed() {
                   {video.duration > 0 && <>⏱ {fmtDuration(video.duration)} · </>}
                   👁 {video.views.toLocaleString('ru-RU')} · 💬 {video.comments || 0}
                 </p>
+                <Reactions
+                  videoId={video.id}
+                  likes={video.likes}
+                  myReaction={video.myReaction}
+                  authed={authed}
+                  horizontal
+                  onChange={(likes, my) => updateReaction(video.id, likes, my)}
+                />
+                <div className="info-actions">
+                  <button className="icon-btn" onClick={() => setCommentsOpen(!commentsOpen)} title="Комментарии">
+                    💬<span className="share-label">{video.comments || 0}</span>
+                  </button>
+                  <AddToCollection videoId={video.id} authed={authed} />
+                  <EmbedButton videoId={video.id} title={video.title} />
+                  <ShareButton path={`/video/${video.id}`} title={video.title} />
+                </div>
                 {video.description && <p className="video-desc small muted">{video.description}</p>}
               </div>
             </div>

@@ -25,7 +25,7 @@ export default function AuthPanel() {
       const url = tab === 'login' ? '/api/auth/login' : '/api/auth/register';
       const payload =
         tab === 'login'
-          ? { email, password }
+          ? { login: email, password }
           : { username, email, password, captchaToken, captchaSelected };
       const res = await fetch(url, {
         method: 'POST',
@@ -59,8 +59,14 @@ export default function AuthPanel() {
           </label>
         )}
         <label>
-          <span>Email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+          <span>{tab === 'login' ? 'Email или ник' : 'Email'}</span>
+          <input
+            type={tab === 'login' ? 'text' : 'email'}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={tab === 'login' ? 'admin' : 'you@example.com'}
+            required
+          />
         </label>
         <label>
           <span>Пароль</span>

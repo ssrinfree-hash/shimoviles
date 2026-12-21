@@ -2,7 +2,21 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  images: { unoptimized: true }
+  images: { unoptimized: true },
+  async headers() {
+    return [
+      {
+        // страница встраивания разрешает iframe с любых сайтов
+        source: '/embed/:id',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: 'frame-ancestors *'
+          }
+        ]
+      }
+    ];
+  }
 };
 
 export default nextConfig;

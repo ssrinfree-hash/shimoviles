@@ -7,6 +7,7 @@ import Reactions from '@/components/Reactions';
 import Comments from '@/components/Comments';
 import ShareButton from '@/components/ShareButton';
 import AddToCollection from '@/components/AddToCollection';
+import EmbedButton from '@/components/EmbedButton';
 import { fmtDuration } from '@/lib/format';
 
 export default function VideoPageClient({ video, authed, commentsOpenDefault = true }) {
@@ -57,6 +58,7 @@ export default function VideoPageClient({ video, authed, commentsOpenDefault = t
             }}
           />
           <AddToCollection videoId={video.id} authed={authed} />
+          <EmbedButton videoId={video.id} title={video.title} />
           <button className="icon-btn" onClick={() => setCommentsOpen(!commentsOpen)}>
             💬<span className="share-label">{commentCount}</span>
           </button>

@@ -34,6 +34,11 @@ export async function POST(req) {
   if (exists) {
     return NextResponse.json({ error: 'Этот email уже зарегистрирован' }, { status: 409 });
   }
+  // Ник уникален — по нему тоже можно входить
+  const nickTaken = db.prepare('SELECT id FROM users WHERE lower(username) = lower(?)').get(username);
+  if (nickTaken) {
+    return NextResponse.json({ error: 'Этот ник уже занят — выбери другой' }, { status: 409 });
+  }
   const res = db.prepare('INSERT INTO users (email, username, password) VALUES (?, ?, ?)')
     .run(email, username, hashPassword(password));
   const uid = Number(res.lastInsertRowid);

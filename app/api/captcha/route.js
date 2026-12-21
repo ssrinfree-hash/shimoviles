@@ -4,5 +4,9 @@ import { makeChallenge } from '@/lib/captcha';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  return NextResponse.json(makeChallenge());
+  try {
+    return NextResponse.json(makeChallenge());
+  } catch {
+    return NextResponse.json({ error: 'Капча временно недоступна' }, { status: 503 });
+  }
 }

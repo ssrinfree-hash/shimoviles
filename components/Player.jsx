@@ -11,6 +11,37 @@ function fmt(s) {
   return `${m}:${ss < 10 ? '0' : ''}${ss}`;
 }
 
+// Кастомные иконки контролов (единый стиль, без emoji)
+const IconPlay = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+    <path d="M8 5.3v13.4c0 .8.9 1.3 1.6.9l10.5-6.7c.6-.4.6-1.4 0-1.8L9.6 4.4c-.7-.4-1.6.1-1.6.9z" />
+  </svg>
+);
+const IconPause = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+    <rect x="6" y="5" width="4" height="14" rx="1.4" />
+    <rect x="14" y="5" width="4" height="14" rx="1.4" />
+  </svg>
+);
+const IconVolume = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5v5h3.2L12 18.6V5.4L7.2 9.5H4z" fill="currentColor" stroke="none" />
+    <path d="M15.5 9a4.2 4.2 0 010 6" />
+    <path d="M18 6.8a7.6 7.6 0 010 10.4" />
+  </svg>
+);
+const IconMuted = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5v5h3.2L12 18.6V5.4L7.2 9.5H4z" fill="currentColor" stroke="none" />
+    <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+  </svg>
+);
+const IconFullscreen = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
+
 export default function Player({
   src,
   type = 'mp4',
@@ -250,16 +281,8 @@ export default function Player({
 
       {/* Водяной знак ShiMoviles — слева сверху, не мешает просмотру */}
       <div className={`watermark ${showUI ? '' : 'dim'}`}>
-        <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
-          <defs>
-            <linearGradient id="wm-g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ff3d81" />
-              <stop offset="1" stopColor="#8b5cf6" />
-            </linearGradient>
-          </defs>
-          <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#wm-g)" />
-          <path d="M26 20 L46 32 L26 44 Z" fill="#fff" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="" width={28} height={28} />
         <span>ShiMoviles</span>
       </div>
 
@@ -297,11 +320,12 @@ export default function Player({
           />
         </div>
         <div className="controls-row">
-          <button onClick={togglePlay} aria-label={playing ? 'Пауза' : 'Играть'}>
-            {playing ? '⏸' : '▶'}
+          <button className="ctl-btn play-btn" onClick={togglePlay} aria-label={playing ? 'Пауза' : 'Играть'}>
+            {playing ? <IconPause /> : <IconPlay />}
           </button>
-          <span className="time">{fmt(progress * duration)} / {fmt(duration)}</span>
+          <span className="time">{fmt(progress * duration)} <i>/</i> {fmt(duration)}</span>
           <button
+            className="ctl-btn"
             aria-label={muted ? 'Включить звук' : 'Выключить звук'}
             onClick={() => {
               const v = videoRef.current;
@@ -312,10 +336,12 @@ export default function Player({
               }
             }}
           >
-            {muted ? '🔇' : '🔊'}
+            {muted ? <IconMuted /> : <IconVolume />}
           </button>
           <span className="flex-grow" />
-          <button onClick={toggleFullscreen} aria-label="На весь экран">⛶</button>
+          <button className="ctl-btn" onClick={toggleFullscreen} aria-label="На весь экран">
+            <IconFullscreen />
+          </button>
         </div>
       </div>
     </div>

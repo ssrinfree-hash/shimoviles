@@ -10,6 +10,9 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
+  // На странице встраивания навигации нет — iframe-режим чистый
+  if (pathname && pathname.startsWith('/embed')) return null;
+
   useEffect(() => {
     let alive = true;
     fetch('/api/me')
@@ -36,16 +39,8 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <a href="/" className="brand">
-        <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
-          <defs>
-            <linearGradient id="nv-g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ff3d81" />
-              <stop offset="1" stopColor="#8b5cf6" />
-            </linearGradient>
-          </defs>
-          <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#nv-g)" />
-          <path d="M26 20 L46 32 L26 44 Z" fill="#fff" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="" width={34} height={34} />
         <span>ShiMoviles</span>
         <span className="jp">アニメ</span>
       </a>

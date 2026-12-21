@@ -60,7 +60,7 @@ export default function Captcha({ token, setToken, selected, setSelected, refres
           ))}
         </div>
       )}
-      <p className="muted tiny">Отметьте все подходящие фотографии и продолжите</p>
+      <p className="muted tiny">Отметьте все подходящие изображения и продолжите</p>
     </div>
   );
 }

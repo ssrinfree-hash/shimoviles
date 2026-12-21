@@ -121,11 +121,12 @@ function migrate(db) {
 function fixRawVoiceLabels(db) {
   db.prepare(`
     UPDATE videos SET
-      voice = 'Оригинал',
-      description = 'Аниме-трейлер в оригинале (без русской озвучки). Смотри бесплатно на ShiMoviles.'
+      voice = 'Без озвучки',
+      description = 'Аниме-трейлер без озвучки — голосовой дорожки нет, трейлер не озвучивался. Смотри бесплатно на ShiMoviles.'
     WHERE CAST(slug AS INTEGER) BETWEEN 138 AND 152
-      AND voice = 'Русская озвучка'
-      AND description = 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.'
+      AND (voice IN ('Русская озвучка', 'Оригинал')
+           OR description IN ('Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.',
+                              'Аниме-трейлер в оригинале (без русской озвучки). Смотри бесплатно на ShiMoviles.'))
   `).run();
 }
 
@@ -136,25 +137,33 @@ function seed(db) {
       'INSERT OR IGNORE INTO videos (slug, title, description, voice, source_url, duration) VALUES (?, ?, ?, ?, ?, ?)'
     );
     for (const v of SEED) {
-      // У трейлеров 138–152 русской озвучки нет — это сырые оригиналы
+      // У трейлеров 138–152 озвучки нет — голосовой дорожки в файле нет
       const raw = parseInt(v.slug, 10) >= 138;
       ins.run(
         v.slug,
         v.title,
-        raw ? 'Аниме-трейлер в оригинале (без русской озвучки). Смотри бесплатно на ShiMoviles.' : 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.',
-        raw ? 'Оригинал' : 'Русская озвучка',
+        raw ? 'Аниме-трейлер без озвучки — голосовой дорожки нет, трейлер не озвучивался. Смотри бесплатно на ShiMoviles.' : 'Аниме-трейлер в русской озвучке. Смотри бесплатно на ShiMoviles.',
+        raw ? 'Без озвучки' : 'Русская озвучка',
         v.url,
         v.d || 0
       );
     }
   }
-  // Гарантированный админ-аккаунт (данные из переменных окружения)
+  // Гарантированный админ-аккаунт: env — источник истины.
+  // Вход разрешён и по email, и по нику admin.
   const email = String(process.env.ADMIN_EMAIL || 'admin@shimoviles.ru').toLowerCase();
-  const pass = process.env.ADMIN_PASSWORD || 'ShiMv-2026-Admin';
-  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const pass = process.env.ADMIN_PASSWORD || 'qf?fY,Wx5l;4nd;';
+  const exists = db.prepare('SELECT id, username FROM users WHERE email = ?').get(email);
   if (!exists) {
     db.prepare('INSERT INTO users (email, username, password, is_admin) VALUES (?, ?, ?, 1)')
-      .run(email, 'Admin', hashPassword(pass));
+      .run(email, 'admin', hashPassword(pass));
+  } else {
+    if (exists.username !== 'admin') {
+      db.prepare('UPDATE users SET username = ? WHERE id = ?').run('admin', exists.id);
+    }
+    if (process.env.ADMIN_PASSWORD) {
+      db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hashPassword(pass), exists.id);
+    }
   }
 }
 
