@@ -95,6 +95,19 @@ function init() {
       type TEXT NOT NULL,
       PRIMARY KEY (user_id, video_id)
     );
+    CREATE TABLE IF NOT EXISTS email_codes (
+      email TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      pass_hash TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER DEFAULT 0,
+      sends INTEGER DEFAULT 1,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      last_ip TEXT DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_email_codes_created ON email_codes(created_at);
     CREATE INDEX IF NOT EXISTS idx_comments_video ON comments(video_id);
     CREATE INDEX IF NOT EXISTS idx_reactions_video ON reactions(video_id);
     CREATE INDEX IF NOT EXISTS idx_history_video ON watch_history(video_id);
@@ -112,6 +125,11 @@ function migrate(db) {
   const cols = db.prepare('PRAGMA table_info(videos)').all().map((c) => c.name);
   if (!cols.includes('duration')) {
     db.exec('ALTER TABLE videos ADD COLUMN duration INTEGER DEFAULT 0');
+  }
+  // email-коды: страховка для баз, где таблица могла создаться без last_ip
+  const ecCols = db.prepare("PRAGMA table_info(email_codes)").all().map((c) => c.name);
+  if (ecCols.length && !ecCols.includes('last_ip')) {
+    db.exec("ALTER TABLE email_codes ADD COLUMN last_ip TEXT DEFAULT ''");
   }
 }
 

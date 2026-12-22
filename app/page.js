@@ -14,9 +14,6 @@ export default async function Home() {
   return (
     <main className="landing">
       <div className="hero-bg" aria-hidden="true" />
-      <div className="petals" aria-hidden="true">
-        <i /><i /><i /><i /><i /><i /><i /><i />
-      </div>
       <div className="jp-deco" aria-hidden="true">アニメトレーラー<br />シモヴィレス</div>
       <div className="landing-inner">
         <section className="hero-text">

@@ -279,6 +279,13 @@ export default function Player({
         loop={false}
       />
 
+      {/* Голографический декор: вращающийся 3D-куб из радужного стекла */}
+      <div className="holo-deco" aria-hidden="true">
+        <div className="holo-cube">
+          <i /><i /><i /><i /><i /><i />
+        </div>
+      </div>
+
       {/* Водяной знак ShiMoviles — слева сверху, не мешает просмотру */}
       <div className={`watermark ${showUI ? '' : 'dim'}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
